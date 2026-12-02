@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "knockbacktuner",
+  "version": "${version}",
+  "name": "Anti-KB",
+  "description": "Client-side knockback scaling for Minecraft 1.21.1.",
+  "authors": [
+    "Axiom"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.axiom.knockbacktuner.client.KnockbackTunerClient"
+    ]
+  },
+  "mixins": [
+    "knockbacktuner.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

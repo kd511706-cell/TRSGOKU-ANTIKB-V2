@@ -1,0 +1,43 @@
+package com.axiom.knockbacktuner.client;
+
+import com.axiom.knockbacktuner.KnockbackConfig;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.MinecraftClient;
+import org.lwjgl.glfw.GLFW;
+
+public class KnockbackTunerClient implements ClientModInitializer {
+    private boolean previousGuiDown;
+    private boolean previousToggleDown;
+
+    @Override
+    public void onInitializeClient() {
+        KnockbackConfig.load();
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private void tick(MinecraftClient client) {
+        if (client.player == null || client.getWindow() == null) {
+            previousGuiDown = false;
+            previousToggleDown = false;
+            return;
+        }
+
+        long window = client.getWindow().getHandle();
+        boolean guiDown = GLFW.glfwGetKey(window, KnockbackConfig.GUI_KEY) == GLFW.GLFW_PRESS;
+        boolean toggleDown = GLFW.glfwGetKey(window, KnockbackConfig.TOGGLE_KEY) == GLFW.GLFW_PRESS;
+
+        if (client.currentScreen == null) {
+            if (guiDown && !previousGuiDown) {
+                client.setScreen(new KnockbackScreen(null));
+            }
+            if (toggleDown && !previousToggleDown) {
+                KnockbackConfig.enabled = !KnockbackConfig.enabled;
+                KnockbackConfig.save();
+            }
+        }
+
+        previousGuiDown = guiDown;
+        previousToggleDown = toggleDown;
+    }
+}
