@@ -1,15 +1,14 @@
-
 package com.axiom.knockbacktuner.client;
 
 import com.axiom.knockbacktuner.KnockbackConfig;
+import com.axiom.knockbacktuner.mixin.ClientPlayNetworkHandlerMixin;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.class_2561;
+import net.minecraft.class_310;
 import org.lwjgl.glfw.GLFW;
 
 public class KnockbackTunerClient implements ClientModInitializer {
-
     private boolean previousGuiDown;
     private boolean previousToggleDown;
     private boolean previousModeDown;
@@ -20,42 +19,37 @@ public class KnockbackTunerClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
-    private void tick(MinecraftClient client) {
-        if (client.player == null || client.getWindow() == null) {
+    private void tick(class_310 client) {
+        if (client.field_1724 == null || client.method_22683() == null) {
             previousGuiDown = false;
             previousToggleDown = false;
             previousModeDown = false;
             return;
         }
 
-        long window = client.getWindow().getHandle();
+        long window = client.method_22683().method_4490();
 
         boolean guiDown = GLFW.glfwGetKey(window, KnockbackConfig.GUI_KEY) == GLFW.GLFW_PRESS;
         boolean toggleDown = GLFW.glfwGetKey(window, KnockbackConfig.TOGGLE_KEY) == GLFW.GLFW_PRESS;
         boolean modeDown = GLFW.glfwGetKey(window, KnockbackConfig.MODE_KEY) == GLFW.GLFW_PRESS;
 
-        if (client.currentScreen == null) {
+        if (client.field_1755 == null) {
             if (guiDown && !previousGuiDown) {
-                client.setScreen(new KnockbackScreen(null));
+                client.method_1507(new KnockbackScreen(null));
             }
-
             if (toggleDown && !previousToggleDown) {
                 KnockbackConfig.enabled = !KnockbackConfig.enabled;
                 KnockbackConfig.save();
-
-                client.player.sendMessage(
-                    Text.literal("Anti-KB: " +
-                    (KnockbackConfig.enabled ? "§aON" : "§cOFF")),
-                    true
+                client.field_1724.method_7353(
+                        class_2561.method_43470("Anti-KB: " + (KnockbackConfig.enabled ? "§aON" : "§cOFF")),
+                        true
                 );
             }
-
             if (modeDown && !previousModeDown) {
                 KnockbackConfig.cycleMode();
-
-                client.player.sendMessage(
-                    Text.literal("Mode: §e" + KnockbackConfig.modeName()),
-                    true
+                client.field_1724.method_7353(
+                        class_2561.method_43470("Mode: §e" + KnockbackConfig.modeName()),
+                        true
                 );
             }
         }
@@ -63,5 +57,7 @@ public class KnockbackTunerClient implements ClientModInitializer {
         previousGuiDown = guiDown;
         previousToggleDown = toggleDown;
         previousModeDown = modeDown;
+
+        ClientPlayNetworkHandlerMixin.tickGroundSpoof();
     }
 }
