@@ -45,7 +45,7 @@ public final class KnockbackConfig {
         try {
             Files.createDirectories(FILE.getParent());
             try (var out = Files.newOutputStream(FILE)) {
-                p.store(out, "Anti-KB 1.21.1 Fast");
+                p.store(out, "Anti-KB 1.21.1");
             }
         } catch (IOException e) {
             e.printStackTrace();
