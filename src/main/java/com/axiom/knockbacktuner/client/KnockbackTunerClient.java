@@ -65,4 +65,3 @@ public class KnockbackTunerClient implements ClientModInitializer {
         // at the very end of tick() method
         ClientPlayNetworkHandlerMixin.tickGroundSpoof();
     }
-}
