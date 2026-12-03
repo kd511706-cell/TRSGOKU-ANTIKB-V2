@@ -1,96 +1,114 @@
+
 package com.axiom.knockbacktuner.client;
 
 import com.axiom.knockbacktuner.KnockbackConfig;
 import java.util.Locale;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_357;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
 
-public class KnockbackScreen extends class_437 {
-    private final class_437 parent;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.text.Text;
 
-    public KnockbackScreen(class_437 parent) {
-        super(class_2561.method_43470("Anti-KB Settings"));
+public class KnockbackScreen extends Screen {
+
+    private final Screen parent;
+
+    public KnockbackScreen(Screen parent) {
+        super(Text.literal("Anti-KB Settings"));
         this.parent = parent;
     }
 
     @Override
-    protected void method_25426() {
-        int x = field_22789 / 2 - 100;
-        int y = field_22790 / 2 - 80;
+    protected void init() {
+        int x = width / 2 - 100;
+        int y = height / 2 - 80;
 
-        // Toggle
-        method_37063(class_4185.method_46430(toggleText(), button -> {
+        addDrawableChild(ButtonWidget.builder(toggleText(), button -> {
             KnockbackConfig.enabled = !KnockbackConfig.enabled;
-            button.method_25355(toggleText());
+            button.setMessage(toggleText());
             KnockbackConfig.save();
-        }).method_46434(x, y, 200, 20).method_46431());
+        }).dimensions(x, y, 200, 20).build());
 
-        // Mode
-        method_37063(class_4185.method_46430(modeText(), button -> {
+        addDrawableChild(ButtonWidget.builder(modeText(), button -> {
             KnockbackConfig.cycleMode();
-            button.method_25355(modeText());
-        }).method_46434(x, y + 25, 200, 20).method_46431());
+            button.setMessage(modeText());
+            KnockbackConfig.save();
+        }).dimensions(x, y + 25, 200, 20).build());
 
-        // Slider
-        method_37063(new class_357(x, y + 55, 200, 20,
-                sliderText(KnockbackConfig.multiplier), KnockbackConfig.multiplier) {
+        addDrawableChild(new SliderWidget(
+                x, y + 55, 200, 20,
+                sliderText(KnockbackConfig.multiplier),
+                KnockbackConfig.clamp(KnockbackConfig.multiplier)
+        ) {
             @Override
-            protected void method_25346() {
-                method_25355(sliderText((float) field_22753));
+            protected void updateMessage() {
+                setMessage(sliderText((float) value));
             }
 
             @Override
-            protected void method_25344() {
-                KnockbackConfig.multiplier = KnockbackConfig.clamp((float) field_22753);
+            protected void applyValue() {
+                KnockbackConfig.multiplier =
+                        KnockbackConfig.clamp((float) value);
                 KnockbackConfig.save();
             }
         });
 
-        // Ground Spoof
-        method_37063(class_4185.method_46430(groundText(), button -> {
+        addDrawableChild(ButtonWidget.builder(groundText(), button -> {
             KnockbackConfig.groundSpoof = !KnockbackConfig.groundSpoof;
-            button.method_25355(groundText());
+            button.setMessage(groundText());
             KnockbackConfig.save();
-        }).method_46434(x, y + 85, 200, 20).method_46431());
+        }).dimensions(x, y + 85, 200, 20).build());
 
-        // Done
-        method_37063(class_4185.method_46430(class_2561.method_43470("Done"), b -> method_25419())
-                .method_46434(x, y + 115, 200, 20).method_46431());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), button -> close())
+                .dimensions(x, y + 115, 200, 20)
+                .build());
     }
 
-    private class_2561 toggleText() {
-        return class_2561.method_43470("Anti-KB: " + (KnockbackConfig.enabled ? "§aON" : "§cOFF"));
+    private Text toggleText() {
+        return Text.literal("Anti-KB: " +
+                (KnockbackConfig.enabled ? "§aON" : "§cOFF"));
     }
 
-    private class_2561 modeText() {
-        return class_2561.method_43470("Mode: §e" + KnockbackConfig.modeName());
+    private Text modeText() {
+        return Text.literal("Mode: §e" + KnockbackConfig.modeName());
     }
 
-    private class_2561 groundText() {
-        return class_2561.method_43470("Ground Spoof: " + (KnockbackConfig.groundSpoof ? "§aON" : "§cOFF"));
+    private Text groundText() {
+        return Text.literal("Ground Spoof: " +
+                (KnockbackConfig.groundSpoof ? "§aON" : "§cOFF"));
     }
 
-    private class_2561 sliderText(float value) {
-        return class_2561.method_43470(String.format(Locale.ROOT, "Knockback: %.0f%%", value * 100.0f));
-    }
-
-    @Override
-    public void method_25394(class_332 context, int mouseX, int mouseY, float delta) {
-        method_25420(context, mouseX, mouseY, delta);
-        context.method_27534(field_22793, field_22785, field_22789 / 2, 18, 0xFFFFFF);
-        context.method_27534(field_22793,
-                class_2561.method_43470("N = GUI   |   K = Toggle   |   M = Mode"),
-                field_22789 / 2, field_22790 / 2 + 130, 0xAAAAAA);
-        super.method_25394(context, mouseX, mouseY, delta);
+    private Text sliderText(float value) {
+        return Text.literal(String.format(
+                Locale.ROOT,
+                "Knockback: %.0f%%",
+                value * 100.0f
+        ));
     }
 
     @Override
-    public void method_25419() {
-        if (field_22787 != null) {
-            field_22787.method_1507(parent);
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context, mouseX, mouseY, delta);
+        context.drawCenteredTextWithShadow(
+                textRenderer, title, width / 2, 18, 0xFFFFFF
+        );
+
+        context.drawCenteredTextWithShadow(
+                textRenderer,
+                Text.literal("N = GUI   |   K = Toggle   |   M = Mode"),
+                width / 2,
+                height / 2 + 130,
+                0xAAAAAA
+        );
+
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public void close() {
+        if (client != null) {
+            client.setScreen(parent);
         }
     }
 }
