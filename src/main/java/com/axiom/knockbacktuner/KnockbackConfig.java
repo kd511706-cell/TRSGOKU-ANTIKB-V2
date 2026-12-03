@@ -1,7 +1,6 @@
 package com.axiom.knockbacktuner;
 
 import net.fabricmc.loader.api.FabricLoader;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,8 +10,8 @@ public final class KnockbackConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("anti-kb.properties");
 
     public static boolean enabled = true;
-    public static float multiplier = 0.15f;     // default soft reduce (no stuck)
-    public static int mode = 3;                  // 3 = Reduce+Jitter (best overall)
+    public static float multiplier = 0.12f;
+    public static int mode = 3; // 0=Scale  1=SmartCancel  2=Zero  3=Reduce+Jitter
     public static boolean groundSpoof = true;
 
     public static final int TOGGLE_KEY = 75; // K
@@ -27,12 +26,12 @@ public final class KnockbackConfig {
         try (var in = Files.newInputStream(FILE)) {
             p.load(in);
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
-            multiplier = clamp(Float.parseFloat(p.getProperty("multiplier", "0.15")));
+            multiplier = clamp(Float.parseFloat(p.getProperty("multiplier", "0.12")));
             mode = Integer.parseInt(p.getProperty("mode", "3"));
             groundSpoof = Boolean.parseBoolean(p.getProperty("groundSpoof", "true"));
         } catch (Exception ignored) {
             enabled = true;
-            multiplier = 0.15f;
+            multiplier = 0.12f;
             mode = 3;
         }
     }
@@ -46,7 +45,7 @@ public final class KnockbackConfig {
         try {
             Files.createDirectories(FILE.getParent());
             try (var out = Files.newOutputStream(FILE)) {
-                p.store(out, "Anti-KB 1.21.1 - No Stuck");
+                p.store(out, "Anti-KB 1.21.1 Fast");
             }
         } catch (IOException e) {
             e.printStackTrace();
