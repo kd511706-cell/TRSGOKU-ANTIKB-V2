@@ -62,7 +62,5 @@ public class KnockbackTunerClient implements ClientModInitializer {
         previousGuiDown = guiDown;
         previousToggleDown = toggleDown;
         previousModeDown = modeDown;
-            +
         // at the very end of tick() method
-        ClientPlayNetworkHandlerMixin.tickGroundSpoof();
-    }
+ClientPlayNetworkHandlerMixin.tickGroundSpoof();
