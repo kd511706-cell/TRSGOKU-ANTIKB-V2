@@ -34,9 +34,12 @@ public class KnockbackTunerClient implements ClientModInitializer {
         boolean modeDown = GLFW.glfwGetKey(window, KnockbackConfig.MODE_KEY) == GLFW.GLFW_PRESS;
 
         if (client.currentScreen == null) {
+            // N = open GUI
             if (guiDown && !previousGuiDown) {
                 client.setScreen(new KnockbackScreen(null));
             }
+
+            // K = toggle
             if (toggleDown && !previousToggleDown) {
                 KnockbackConfig.enabled = !KnockbackConfig.enabled;
                 KnockbackConfig.save();
@@ -45,6 +48,8 @@ public class KnockbackTunerClient implements ClientModInitializer {
                         true
                 );
             }
+
+            // M = cycle mode
             if (modeDown && !previousModeDown) {
                 KnockbackConfig.cycleMode();
                 client.player.sendMessage(
@@ -58,6 +63,12 @@ public class KnockbackTunerClient implements ClientModInitializer {
         previousToggleDown = toggleDown;
         previousModeDown = modeDown;
 
-        ClientPlayNetworkHandlerMixin.tickGroundSpoof();
+        // Ground spoof (safe version)
+        if (ClientPlayNetworkHandlerMixin.groundSpoofTicks > 0) {
+            if (client.player != null) {
+                client.player.setOnGround(true);
+            }
+            ClientPlayNetworkHandlerMixin.groundSpoofTicks--;
+        }
     }
 }
