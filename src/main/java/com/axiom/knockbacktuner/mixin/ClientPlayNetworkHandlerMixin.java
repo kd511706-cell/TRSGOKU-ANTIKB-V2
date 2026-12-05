@@ -16,7 +16,7 @@ import java.util.Random;
 public abstract class ClientPlayNetworkHandlerMixin {
 
     private static final Random RANDOM = new Random();
-    private static int groundSpoofTicks = 0;
+    public static int groundSpoofTicks = 0;   // public so client can access
 
     @Inject(method = "onEntityVelocityUpdate", at = @At("HEAD"), cancellable = true)
     private void antiKb$handleVelocity(EntityVelocityUpdateS2CPacket packet, CallbackInfo ci) {
@@ -25,7 +25,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (packet.getEntityId() != client.player.getId()) return;
         if (!KnockbackConfig.enabled) return;
 
-        if (KnockbackConfig.mode == 1) { // Smart Cancel
+        if (KnockbackConfig.mode == 1) {
             double vx = packet.getVelocityX() / 8000.0;
             double vy = packet.getVelocityY() / 8000.0;
             double vz = packet.getVelocityZ() / 8000.0;
@@ -51,7 +51,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (packet.getEntityId() != client.player.getId()) return;
         if (!KnockbackConfig.enabled) return;
 
-        if (KnockbackConfig.mode == 2) { // Zero
+        if (KnockbackConfig.mode == 2) {
             client.player.setVelocity(Vec3d.ZERO);
             if (KnockbackConfig.groundSpoof) groundSpoofTicks = 2;
             return;
@@ -62,7 +62,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
 
         Vec3d current = client.player.getVelocity();
 
-        if (KnockbackConfig.mode == 3) { // Reduce+Jitter
+        if (KnockbackConfig.mode == 3) {
             double jx = (RANDOM.nextDouble() - 0.5) * 0.016;
             double jy = (RANDOM.nextDouble() - 0.5) * 0.008;
             double jz = (RANDOM.nextDouble() - 0.5) * 0.016;
@@ -77,20 +77,10 @@ public abstract class ClientPlayNetworkHandlerMixin {
                     newY,
                     current.z * scale + jz
             );
-        } else if (KnockbackConfig.mode == 0) { // Scale
+        } else if (KnockbackConfig.mode == 0) {
             client.player.setVelocity(current.multiply(scale));
         }
 
         if (KnockbackConfig.groundSpoof) groundSpoofTicks = 2;
-    }
-
-    public static void tickGroundSpoof() {
-        if (groundSpoofTicks > 0) {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player != null) {
-                client.player.setOnGround(true);
-            }
-            groundSpoofTicks--;
-        }
     }
 }
