@@ -28,7 +28,6 @@ public class KnockbackTunerClient implements ClientModInitializer {
         }
 
         long window = client.getWindow().getHandle();
-
         boolean guiDown = GLFW.glfwGetKey(window, KnockbackConfig.GUI_KEY) == GLFW.GLFW_PRESS;
         boolean toggleDown = GLFW.glfwGetKey(window, KnockbackConfig.TOGGLE_KEY) == GLFW.GLFW_PRESS;
         boolean modeDown = GLFW.glfwGetKey(window, KnockbackConfig.MODE_KEY) == GLFW.GLFW_PRESS;
@@ -40,17 +39,11 @@ public class KnockbackTunerClient implements ClientModInitializer {
             if (toggleDown && !previousToggleDown) {
                 KnockbackConfig.enabled = !KnockbackConfig.enabled;
                 KnockbackConfig.save();
-                client.player.sendMessage(
-                        Text.literal("Anti-KB: " + (KnockbackConfig.enabled ? "§aON" : "§cOFF")),
-                        true
-                );
+                client.player.sendMessage(Text.literal("Anti-KB: " + (KnockbackConfig.enabled ? "§aON" : "§cOFF")), true);
             }
             if (modeDown && !previousModeDown) {
                 KnockbackConfig.cycleMode();
-                client.player.sendMessage(
-                        Text.literal("Mode: §e" + KnockbackConfig.modeName()),
-                        true
-                );
+                client.player.sendMessage(Text.literal("Mode: §e" + KnockbackConfig.modeName()), true);
             }
         }
 
@@ -59,9 +52,7 @@ public class KnockbackTunerClient implements ClientModInitializer {
         previousModeDown = modeDown;
 
         if (ClientPlayNetworkHandlerMixin.groundSpoofTicks > 0) {
-            if (client.player != null) {
-                client.player.setOnGround(true);
-            }
+            client.player.setOnGround(true);
             ClientPlayNetworkHandlerMixin.groundSpoofTicks--;
         }
     }
