@@ -1,86 +1,69 @@
-package com.axiom.knockbacktuner.mixin;
+package com.axiom.knockbacktuner.client;
 
 import com.axiom.knockbacktuner.KnockbackConfig;
+import com.axiom.knockbacktuner.mixin.ClientPlayNetworkHandlerMixin;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.util.math.Vec3d;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
-import java.util.Random;
+public class KnockbackTunerClient implements ClientModInitializer {
+    private boolean previousGuiDown;
+    private boolean previousToggleDown;
+    private boolean previousModeDown;
 
-@Mixin(ClientPlayNetworkHandler.class)
-public abstract class ClientPlayNetworkHandlerMixin {
-
-    private static final Random RANDOM = new Random();
-    public static int groundSpoofTicks = 0;   // public so client can access
-
-    @Inject(method = "onEntityVelocityUpdate", at = @At("HEAD"), cancellable = true)
-    private void antiKb$handleVelocity(EntityVelocityUpdateS2CPacket packet, CallbackInfo ci) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
-        if (packet.getEntityId() != client.player.getId()) return;
-        if (!KnockbackConfig.enabled) return;
-
-        if (KnockbackConfig.mode == 1) {
-            double vx = packet.getVelocityX() / 8000.0;
-            double vy = packet.getVelocityY() / 8000.0;
-            double vz = packet.getVelocityZ() / 8000.0;
-            double strength = Math.sqrt(vx * vx + vy * vy + vz * vz);
-
-            if (strength > 0.07) {
-                ci.cancel();
-                double residual = 0.025 + RANDOM.nextDouble() * 0.015;
-                client.player.setVelocity(
-                        vx * residual,
-                        Math.max(vy * residual, -0.06),
-                        vz * residual
-                );
-                if (KnockbackConfig.groundSpoof) groundSpoofTicks = 2;
-            }
-        }
+    @Override
+    public void onInitializeClient() {
+        KnockbackConfig.load();
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
-    @Inject(method = "onEntityVelocityUpdate", at = @At("TAIL"))
-    private void antiKb$postVelocity(EntityVelocityUpdateS2CPacket packet, CallbackInfo ci) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
-        if (packet.getEntityId() != client.player.getId()) return;
-        if (!KnockbackConfig.enabled) return;
-
-        if (KnockbackConfig.mode == 2) {
-            client.player.setVelocity(Vec3d.ZERO);
-            if (KnockbackConfig.groundSpoof) groundSpoofTicks = 2;
+    private void tick(MinecraftClient client) {
+        if (client.player == null || client.getWindow() == null) {
+            previousGuiDown = false;
+            previousToggleDown = false;
+            previousModeDown = false;
             return;
         }
 
-        float scale = KnockbackConfig.effectiveMultiplier();
-        if (scale >= 1.0f) return;
+        long window = client.getWindow().getHandle();
 
-        Vec3d current = client.player.getVelocity();
+        boolean guiDown = GLFW.glfwGetKey(window, KnockbackConfig.GUI_KEY) == GLFW.GLFW_PRESS;
+        boolean toggleDown = GLFW.glfwGetKey(window, KnockbackConfig.TOGGLE_KEY) == GLFW.GLFW_PRESS;
+        boolean modeDown = GLFW.glfwGetKey(window, KnockbackConfig.MODE_KEY) == GLFW.GLFW_PRESS;
 
-        if (KnockbackConfig.mode == 3) {
-            double jx = (RANDOM.nextDouble() - 0.5) * 0.016;
-            double jy = (RANDOM.nextDouble() - 0.5) * 0.008;
-            double jz = (RANDOM.nextDouble() - 0.5) * 0.016;
-
-            double newY = current.y * scale + jy;
-            if (Math.abs(newY) < 0.0025 && current.y < -0.04) {
-                newY = -0.015;
+        if (client.currentScreen == null) {
+            if (guiDown && !previousGuiDown) {
+                client.setScreen(new KnockbackScreen(null));
             }
-
-            client.player.setVelocity(
-                    current.x * scale + jx,
-                    newY,
-                    current.z * scale + jz
-            );
-        } else if (KnockbackConfig.mode == 0) {
-            client.player.setVelocity(current.multiply(scale));
+            if (toggleDown && !previousToggleDown) {
+                KnockbackConfig.enabled = !KnockbackConfig.enabled;
+                KnockbackConfig.save();
+                client.player.sendMessage(
+                        Text.literal("Anti-KB: " + (KnockbackConfig.enabled ? "§aON" : "§cOFF")),
+                        true
+                );
+            }
+            if (modeDown && !previousModeDown) {
+                KnockbackConfig.cycleMode();
+                client.player.sendMessage(
+                        Text.literal("Mode: §e" + KnockbackConfig.modeName()),
+                        true
+                );
+            }
         }
 
-        if (KnockbackConfig.groundSpoof) groundSpoofTicks = 2;
+        previousGuiDown = guiDown;
+        previousToggleDown = toggleDown;
+        previousModeDown = modeDown;
+
+        // Ground spoof (correct version)
+        if (ClientPlayNetworkHandlerMixin.groundSpoofTicks > 0) {
+            if (client.player != null) {
+                client.player.setOnGround(true);
+            }
+            ClientPlayNetworkHandlerMixin.groundSpoofTicks--;
+        }
     }
 }
