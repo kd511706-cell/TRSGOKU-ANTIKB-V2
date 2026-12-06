@@ -24,36 +24,58 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (packet.getEntityId() != client.player.getId()) return;
         if (!KnockbackConfig.enabled) return;
 
-        float scale = KnockbackConfig.effectiveMultiplier();
-
-        // Soft cancel for very low values (0% - 5%)
-        if (scale <= 0.05f) {
-            ci.cancel();
-
-            // Give tiny residual velocity so you don't freeze / get stuck
-            double residual = 0.04 + RANDOM.nextDouble() * 0.03;
+        // Mode 1 = Smart Cancel
+        if (KnockbackConfig.mode == 1) {
             double vx = packet.getVelocityX() / 8000.0;
             double vy = packet.getVelocityY() / 8000.0;
             double vz = packet.getVelocityZ() / 8000.0;
+            double strength = Math.sqrt(vx * vx + vy * vy + vz * vz);
 
-            client.player.setVelocity(
-                    vx * residual,
-                    Math.max(vy * residual, -0.08),
-                    vz * residual
-            );
-            return;
+            if (strength > 0.08) {
+                ci.cancel();
+                // tiny residual so no freeze
+                double residual = 0.035 + RANDOM.nextDouble() * 0.025;
+                client.player.setVelocity(
+                        vx * residual,
+                        Math.max(vy * residual, -0.07),
+                        vz * residual
+                );
+            }
         }
     }
 
     @Inject(method = "onEntityVelocityUpdate", at = @At("TAIL"))
-    private void onVelocityScale(EntityVelocityUpdateS2CPacket packet, CallbackInfo ci) {
+    private void onVelocityPost(EntityVelocityUpdateS2CPacket packet, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
         if (packet.getEntityId() != client.player.getId()) return;
         if (!KnockbackConfig.enabled) return;
 
         float scale = KnockbackConfig.effectiveMultiplier();
-        if (scale > 0.05f && scale < 1.0f) {
+
+        // Mode 3 = Reduce + Jitter (best feeling)
+        if (KnockbackConfig.mode == 3) {
+            if (scale >= 1.0f) return;
+
+            Vec3d current = client.player.getVelocity();
+            double jx = (RANDOM.nextDouble() - 0.5) * 0.018;
+            double jy = (RANDOM.nextDouble() - 0.5) * 0.009;
+            double jz = (RANDOM.nextDouble() - 0.5) * 0.018;
+
+            double newY = current.y * scale + jy;
+            if (Math.abs(newY) < 0.003 && current.y < -0.05) {
+                newY = -0.02;
+            }
+
+            client.player.setVelocity(
+                    current.x * scale + jx,
+                    newY,
+                    current.z * scale + jz
+            );
+        }
+
+        // Mode 0 = Normal Scale
+        else if (KnockbackConfig.mode == 0 && scale < 1.0f) {
             client.player.setVelocity(client.player.getVelocity().multiply(scale));
         }
     }
