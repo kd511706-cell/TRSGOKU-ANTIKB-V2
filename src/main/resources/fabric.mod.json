@@ -3,7 +3,7 @@
   "id": "knockbacktuner",
   "version": "${version}",
   "name": "Anti-KB",
-  "description": "Client-side knockback scaling for Minecraft 1.21.1.",
+  "description": "Client-side knockback scaling for Minecraft 1.21.11.",
   "authors": [
     "Axiom"
   ],
@@ -18,7 +18,7 @@
   ],
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
+    "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   }
