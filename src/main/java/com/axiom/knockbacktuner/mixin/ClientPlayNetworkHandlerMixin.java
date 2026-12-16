@@ -24,21 +24,20 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (packet.getEntityId() != client.player.getId()) return;
         if (!KnockbackConfig.enabled) return;
 
-        // Mode 1 = Smart Cancel
+        // Mode 1 = Smart Cancel (with residual to prevent freeze)
         if (KnockbackConfig.mode == 1) {
-            double vx = packet.getVelocityX() / 8000.0;
-            double vy = packet.getVelocityY() / 8000.0;
-            double vz = packet.getVelocityZ() / 8000.0;
-            double strength = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            Vec3d vel = packet.getVelocity();
+            double strength = vel.length();
 
             if (strength > 0.08) {
                 ci.cancel();
-                // tiny residual so no freeze
-                double residual = 0.035 + RANDOM.nextDouble() * 0.025;
+
+                // Always leave small residual so server doesn't freeze you
+                double residual = 0.04 + RANDOM.nextDouble() * 0.03;
                 client.player.setVelocity(
-                        vx * residual,
-                        Math.max(vy * residual, -0.07),
-                        vz * residual
+                        vel.x * residual,
+                        Math.max(vel.y * residual, -0.08),
+                        vel.z * residual
                 );
             }
         }
@@ -52,12 +51,12 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (!KnockbackConfig.enabled) return;
 
         float scale = KnockbackConfig.effectiveMultiplier();
+        if (scale >= 1.0f) return;
 
-        // Mode 3 = Reduce + Jitter (best feeling)
+        Vec3d current = client.player.getVelocity();
+
+        // Mode 3 = Reduce + Jitter
         if (KnockbackConfig.mode == 3) {
-            if (scale >= 1.0f) return;
-
-            Vec3d current = client.player.getVelocity();
             double jx = (RANDOM.nextDouble() - 0.5) * 0.018;
             double jy = (RANDOM.nextDouble() - 0.5) * 0.009;
             double jz = (RANDOM.nextDouble() - 0.5) * 0.018;
@@ -73,10 +72,9 @@ public abstract class ClientPlayNetworkHandlerMixin {
                     current.z * scale + jz
             );
         }
-
-        // Mode 0 = Normal Scale
-        else if (KnockbackConfig.mode == 0 && scale < 1.0f) {
-            client.player.setVelocity(client.player.getVelocity().multiply(scale));
+        // Mode 0 = Scale
+        else if (KnockbackConfig.mode == 0) {
+            client.player.setVelocity(current.multiply(scale));
         }
     }
 }
