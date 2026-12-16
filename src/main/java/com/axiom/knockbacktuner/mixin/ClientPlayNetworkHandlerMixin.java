@@ -26,16 +26,18 @@ public abstract class ClientPlayNetworkHandlerMixin {
 
         // Mode 1 = Smart Cancel
         if (KnockbackConfig.mode == 1) {
-            Vec3d vel = packet.getVelocity();
-            double strength = vel.length();
+            double vx = packet.getVelocityX() / 8000.0;
+            double vy = packet.getVelocityY() / 8000.0;
+            double vz = packet.getVelocityZ() / 8000.0;
+            double strength = Math.sqrt(vx * vx + vy * vy + vz * vz);
 
             if (strength > 0.08) {
                 ci.cancel();
                 double residual = 0.04 + RANDOM.nextDouble() * 0.03;
                 client.player.setVelocity(
-                        vel.x * residual,
-                        Math.max(vel.y * residual, -0.08),
-                        vel.z * residual
+                        vx * residual,
+                        Math.max(vy * residual, -0.08),
+                        vz * residual
                 );
             }
         }
@@ -65,14 +67,4 @@ public abstract class ClientPlayNetworkHandlerMixin {
             }
 
             client.player.setVelocity(
-                    current.x * scale + jx,
-                    newY,
-                    current.z * scale + jz
-            );
-        }
-        // Mode 0 = Scale
-        else if (KnockbackConfig.mode == 0) {
-            client.player.setVelocity(current.multiply(scale));
-        }
-    }
-}
+                    current.x * 
