@@ -24,7 +24,6 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (packet.getEntityId() != client.player.getId()) return;
         if (!KnockbackConfig.enabled) return;
 
-        // Mode 1 = Smart Cancel
         if (KnockbackConfig.mode == 1) {
             double vx = packet.getVelocityX() / 8000.0;
             double vy = packet.getVelocityY() / 8000.0;
@@ -34,11 +33,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
             if (strength > 0.08) {
                 ci.cancel();
                 double residual = 0.04 + RANDOM.nextDouble() * 0.03;
-                client.player.setVelocity(
-                        vx * residual,
-                        Math.max(vy * residual, -0.08),
-                        vz * residual
-                );
+                client.player.setVelocity(vx * residual, Math.max(vy * residual, -0.08), vz * residual);
             }
         }
     }
@@ -55,16 +50,15 @@ public abstract class ClientPlayNetworkHandlerMixin {
 
         Vec3d current = client.player.getVelocity();
 
-        // Mode 3 = Reduce + Jitter
         if (KnockbackConfig.mode == 3) {
             double jx = (RANDOM.nextDouble() - 0.5) * 0.018;
             double jy = (RANDOM.nextDouble() - 0.5) * 0.009;
             double jz = (RANDOM.nextDouble() - 0.5) * 0.018;
-
             double newY = current.y * scale + jy;
-            if (Math.abs(newY) < 0.003 && current.y < -0.05) {
-                newY = -0.02;
-            }
-
-            client.player.setVelocity(
-                    current.x * 
+            if (Math.abs(newY) < 0.003 && current.y < -0.05) newY = -0.02;
+            client.player.setVelocity(current.x * scale + jx, newY, current.z * scale + jz);
+        } else if (KnockbackConfig.mode == 0) {
+            client.player.setVelocity(current.multiply(scale));
+        }
+    }
+}
